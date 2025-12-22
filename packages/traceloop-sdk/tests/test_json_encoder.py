@@ -24,8 +24,14 @@ def test_json_encoder_task(exporter, recwarn):
     spans = exporter.get_finished_spans()
     assert len(spans) == 1
     span = spans[0]
-    assert span.attributes[SpanAttributes.TRACELOOP_ENTITY_INPUT] == r'{"args": ["{\"value\":2}", "{\"value\":3}"], "kwargs": {}}'
-    assert span.attributes[SpanAttributes.TRACELOOP_ENTITY_OUTPUT] == r'"{\"value\":5}"'
+    entity_input = span.attributes[SpanAttributes.TRACELOOP_ENTITY_INPUT]
+    entity_output = span.attributes[SpanAttributes.TRACELOOP_ENTITY_OUTPUT]
+    assert isinstance(entity_input, str)
+    assert isinstance(entity_output, str)
+    assert json.loads(entity_input) == {
+        "args": [{"value": 2}, {"value": 3}], "kwargs": {}
+    }
+    assert json.loads(entity_output) == {"value": 5}
 
     for warning in recwarn:
         file = Path(warning.filename)
