@@ -17,6 +17,8 @@ _PYDANTIC_VERSION = version("pydantic")
 
 TRACELOOP_TRACE_CONTENT = "TRACELOOP_TRACE_CONTENT"
 
+logger = logging.getLogger(__name__)
+
 
 def set_span_attribute(span, name, value):
     if value is not None:
@@ -291,13 +293,16 @@ class JSONEncoder(json.JSONEncoder):
         if hasattr(o, "to_json"):
             return o.to_json()
 
-        if hasattr(o, "model_dump_json"):
-            return o.model_dump_json()
-
+        if hasattr(o, "model_dump") and callable(o.model_dump):
+            try:
+                return o.model_dump(mode="json", fallback=lambda obj: str(obj))
+            except TypeError:
+                # Potentially not a pydantic BaseModel instance, continue to
+                #   another JSON serialization method
+                logger.debug("Failed to serialize object of type: %s", type(o).__name__)
         try:
             return str(o)
         except Exception:
-            logger = logging.getLogger(__name__)
             logger.debug("Failed to serialize object of type: %s", type(o).__name__)
             return ""
 

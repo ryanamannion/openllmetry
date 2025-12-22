@@ -15,8 +15,14 @@ class EnhancedJSONEncoder(json.JSONEncoder):
             return dataclasses.asdict(o)
         if hasattr(o, "to_json"):
             return o.to_json()
-        if hasattr(o, "model_dump_json"):
-            return o.model_dump_json()
+        if hasattr(o, "model_dump") and callable(o.model_dump):
+            try:
+                return o.model_dump(mode="json", fallback=lambda obj: str(obj))
+            except TypeError as exc:
+                # Potentially not a pydantic BaseModel instance, continue to
+                # another JSON serialization method
+                logger = logging.getLogger(__name__)
+                logger.debug(f"Failed to serialize object of type {type(o).__name__}: {exc}")
         return super().default(o)
 
 

@@ -64,8 +64,14 @@ class JSONEncoder(json.JSONEncoder):
     def default(self, o):
         if dataclasses.is_dataclass(o):
             return dataclasses.asdict(o)
-        if hasattr(o, "model_dump_json"):
-            return o.model_dump_json()
+        if hasattr(o, "model_dump") and callable(o.model_dump):
+            try:
+                return o.model_dump(mode="json", fallback=lambda obj: str(obj))
+            except TypeError as exc:
+                # Potentially not a pydantic BaseModel instance, continue to
+                # another JSON serialization method
+                logger = logging.getLogger(__name__)
+                logger.debug(f"Failed to serialize object of type {type(o).__name__}: {exc}")
         elif hasattr(o, "json"):
             return o.json()
         elif hasattr(o, "to_json"):

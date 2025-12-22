@@ -32,8 +32,14 @@ class JSONEncoder(json.JSONEncoder):
         if hasattr(o, "to_json"):
             return o.to_json()
 
-        if hasattr(o, "model_dump_json"):
-            return o.model_dump_json()
+        if hasattr(o, "model_dump") and callable(o.model_dump):
+            try:
+                return o.model_dump(mode="json", fallback=lambda obj: str(obj))
+            except TypeError:
+                # Potentially not a pydantic BaseModel instance, continue to
+                # another JSON serialization method
+                pass
+
         elif hasattr(o, "json"):
             return o.json()
 
