@@ -117,4 +117,3 @@ def test_json_encoder_non_pydantic_class():
 
     json_str = json.dumps(test_joke, cls=JSONEncoder)
     assert isinstance(json_str, str)
-    print(json_str)
